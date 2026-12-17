@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mumbai Open World 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#9bd5ef;font-family:system-ui,Arial}
+#hud{position:fixed;top:10px;left:10px;z-index:3;color:#fff;background:#10243add;padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.5}
+#hud b{font-size:16px}#topright{position:fixed;top:10px;right:10px;z-index:3;display:flex;gap:7px;flex-direction:column}
+.uiBtn{border:1px solid #ffffff88;background:#10243add;color:white;border-radius:12px;padding:10px 12px;font-weight:700;font-size:13px}
+#controls{position:fixed;bottom:14px;left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}
+.group{display:flex;gap:8px;align-items:end;pointer-events:auto}
+.pad{width:57px;height:57px;border-radius:50%;font-size:22px;padding:0}
+#go{width:70px;height:70px;border-radius:50%;background:#c65322dd}
+#panel{display:none;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,90vw);background:#17283df2;color:white;border:1px solid #ffffff55;border-radius:18px;padding:17px;box-shadow:0 12px 40px #0008}
+#panel h2{margin:0 0 5px;font-size:20px}#panel p{margin:0 0 12px;color:#d8e2ed;font-size:13px}
+#outfits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.outfit{padding:12px 8px;border-radius:11px;border:1px solid #ffffff55;background:#ffffff16;color:white;font-weight:700}
+.outfit:active{background:#df7b35}
+#close{margin-top:12px;width:100%;padding:11px;border:0;border-radius:10px;background:#e47727;color:#fff;font-weight:800}
+#mapPanel{display:none;position:fixed;inset:0;z-index:7;background:#071421ee;color:white;padding:16px;overflow:auto}
+#mapPanel .mapHead{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:900px;margin:0 auto 12px}
+#mapPanel h2{margin:0;font-size:21px}
+#mapCanvas{position:relative;max-width:900px;height:min(68vh,570px);min-height:350px;margin:auto;border:2px solid #91a8b8;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#526f62 0 30%,#327c9d 30% 48%,#6b8068 48% 100%)}
+#mapCanvas:before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(25deg,transparent 0 42px,#d7d1b8 43px 49px,transparent 50px 90px),repeating-linear-gradient(115deg,transparent 0 65px,#d7d1b8 66px 72px,transparent 73px 120px);opacity:.8;transform:rotate(-8deg)}
+.mapRoad{position:absolute;background:#4b5054;border:2px solid #d6cdb0;box-shadow:0 3px 0 #26323b}
+.mapPin{position:absolute;z-index:2;transform:translate(-50%,-50%);border:2px solid white;border-radius:12px;background:#162b3beF;color:white;padding:7px 9px;font-weight:800;font-size:12px;box-shadow:0 3px 8px #0008;white-space:nowrap}
+.mapPin.selected{background:#e36e26;outline:3px solid #ffd36a}
+#mapInfo{max-width:900px;margin:10px auto 0;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#dce8ef}
+#mapLegend{display:flex;gap:12px;flex-wrap:wrap}
+#toast{position:fixed;z-index:4;bottom:100px;left:50%;transform:translateX(-50%);background:#10243ddd;color:#fff;padding:9px 13px;border-radius:20px;font-size:13px;display:none;white-space:nowrap}
+#hint{position:fixed;right:10px;bottom:95px;z-index:2;color:white;background:#10243aaa;border-radius:10px;padding:8px;font-size:11px;text-align:right}
+</style>
+</head>
+<body>
+<div id="hud"><b>MUMBAI OPEN WORLD 3D</b><br><span id="mode">Mode: Bike Ride</span><br><span id="speed">Speed: 0 km/h</span><br>Home • Wardrobe • Explore</div>
+<div id="topright"><button class="uiBtn" id="homeBtn">🏠 अपना घर</button><button class="uiBtn" id="wardrobeBtn">👕 कपड़े बदलें</button><button class="uiBtn" id="mallBtn">🏬 मॉल में जाएँ</button><button class="uiBtn" id="mapBtn">🗺️ मैप</button></div>
+<div id="mapPanel"><div class="mapHead"><h2>🗺️ Mumbai City Map</h2><button class="uiBtn" id="closeMap">✕ बंद करें</button></div>
+ <div id="mapCanvas">
+  <div class="mapRoad" style="left:5%;top:48%;width:90%;height:13px;transform:rotate(-8deg)"></div>
+  <div class="mapRoad" style="left:38%;top:4%;width:13px;height:90%;transform:rotate(7deg)"></div>
+  <div class="mapRoad" style="left:68%;top:3%;width:13px;height:90%;transform:rotate(-9deg)"></div>
+  <div class="mapRoad" style="left:10%;top:23%;width:80%;height:10px;transform:rotate(12deg)"></div>
+  <div class="mapRoad" style="left:8%;top:76%;width:80%;height:10px;transform:rotate(-14deg)"></div>
+  <button class="mapPin" data-place="home" style="left:24%;top:43%">🏠 HOME</button>
+  <button class="mapPin" data-place="mall" style="left:62%;top:31%">🏬 MALL</button>
+  <button class="mapPin" data-place="mission" style="left:77%;top:63%">🎯 MISSION</button>
+  <button class="mapPin" data-place="gateway" style="left:86%;top:18%">🏛️ GATEWAY</button>
+  <button class="mapPin" data-place="marine" style="left:19%;top:78%">🌊 MARINE DRIVE</button>
+  <div style="position:absolute;left:4%;bottom:5%;color:white;font-size:11px;font-weight:800;text-shadow:0 2px 4px #000">ARABIAN SEA</div>
+ </div>
+ <div id="mapInfo"><div id="mapDestination">मंजिल चुनने के लिए किसी जगह पर टैप करें।</div><div id="mapLegend">🏠 घर　🏬 मॉल　🎯 मिशन　🏛️ लैंडमार्क</div><button class="uiBtn" id="setWaypoint">📍 यहाँ जाना है</button></div>
+</div>
+<div id="cutscene" style="display:none;position:fixed;inset:0;z-index:8;background:linear-gradient(#07182ddd,#07182d99);color:white;align-items:center;justify-content:center;text-align:center;padding:28px">
+ <div style="max-width:520px"><div style="font-size:12px;letter-spacing:4px;color:#ffd27a">MUMBAI OPEN WORLD • CINEMATIC</div><h1 id="cutTitle" style="font-size:30px;margin:12px 0">नया मिशन</h1><p id="cutText" style="font-size:16px;line-height:1.6">मुंबई में आपका अगला सफर शुरू होता है।</p><button class="uiBtn" id="cutClose" style="margin-top:18px;padding:13px 24px">आगे बढ़ें ▶</button></div>
+</div>
+<div id="hint">मोबाइल: ◀ ▶ मोड़ें · GO चलाएँ<br>PC: WASD / Arrow keys</div>
+<div id="controls">
+ <div class="group"><button class="uiBtn pad" id="left">◀</button><button class="uiBtn pad" id="right">▶</button></div>
+ <div class="group"><button class="uiBtn pad" id="brake">■</button><button class="uiBtn" id="interact">🚶 उतरें</button><button class="uiBtn" id="go">GO</button></div>
+</div>
+<div id="panel"><h2>👕 Wardrobe</h2><p>अपने घर में अपनी पसंद का पहनावा चुनो।</p><div id="outfits">
+<button class="outfit" data-color="#263b79">🔵 नीली जैकेट</button>
+<button class="outfit" data-color="#b52d2d">🔴 लाल टी-शर्ट</button>
+<button class="outfit" data-color="#28734b">🟢 हरी शर्ट</button>
+<button class="outfit" data-color="#252525">⚫ ब्लैक आउटफिट</button>
+<button class="outfit" data-color="#d6a52c">🟡 येलो जैकेट</button>
+<button class="outfit" data-color="#e4e4e4">⚪ सफेद टी-शर्ट</button>
+</div><button id="close">बंद करें</button></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd5ef);scene.fog=new THREE.Fog(0x9bd5ef,100,520);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x68775b,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-70,120,60);sun.castShadow=true;scene.add(sun);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),M(0x879b70));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(800,800),M(0x258eb7));sea.rotation.x=-Math.PI/2;sea.position.set(390,-.1,0);scene.add(sea);
+const roadMat=M(0x30343a),lineMat=M(0xf4d76b);
+function road(x,z,w,d){let o=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);o.position.set(x,0,z);scene.add(o);if(w>d){for(let xx=x-w/2+8;xx<x+w/2;xx+=13){let l=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.2),lineMat);l.position.set(xx,.075,z);scene.add(l)}}}
+road(0,0,700,18);road(0,90,700,16);road(0,-90,700,16);road(-120,0,16,500);road(30,0,16,500);road(180,0,16,500);road(-270,0,16,500);
+const colors=[0xd6b58c,0xc8d1d4,0xe2c9a5,0xb9c4c8,0xd8a78c,0xaab8a0];
+function building(x,z,w,d,h,c){let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));b.position.set(x,h/2,z);b.castShadow=true;scene.add(b);for(let y=3;y<h-2;y+=4)for(let xx=-w/2+2;xx<w/2-1;xx+=4){let win=new THREE.Mesh(new THREE.BoxGeometry(.8,1.2,.08),M(0x4b7180));win.position.set(x+xx,y,z+d/2+.05);scene.add(win)}}
+for(let x=-320;x<=250;x+=38)for(let z=-220;z<=220;z+=42){if(Math.abs(z)<17||Math.abs(z-90)<14||Math.abs(z+90)<14||Math.abs(x+120)<14||Math.abs(x-30)<14||Math.abs(x-180)<14)continue;building(x,z,18+Math.random()*9,18+Math.random()*8,12+Math.random()*42,colors[Math.floor(Math.random()*colors.length)])}
+// Home exterior
+const home=new THREE.Group();scene.add(home);home.position.set(-48,0,32);
+function addBox(parent,x,y,z,w,h,d,color){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+addBox(home,0,4,0,24,8,20,0xe2c8a5);addBox(home,0,8.2,0,25,1,21,0x9d4934);addBox(home,0,2.1,10.1,4,4.2,.3,0x65432d);addBox(home,-7,4,10.15,3.4,3,.25,0x75b9d1);addBox(home,7,4,10.15,3.4,3,.25,0x75b9d1);
+// Walk-in shopping mall exterior near the central road
+const mall=new THREE.Group();scene.add(mall);mall.position.set(95,0,36);
+addBox(mall,0,8,0,34,16,25,0xc6d0d8);addBox(mall,0,16.3,0,36,.8,27,0x31546b);
+addBox(mall,0,5,12.7,12,10,.35,0x6cb6d0);addBox(mall,-12,6,12.7,7,12,.35,0x78c6db);addBox(mall,12,6,12.7,7,12,.35,0x78c6db);
+addBox(mall,0,13,12.9,30,1.8,.5,0xd94e36);
+const mallSign=document.createElement('div');mallSign.textContent='MUMBAI MALL';mallSign.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);color:#fff;font-weight:900;text-shadow:0 2px 5px #000;pointer-events:none';document.body.appendChild(mallSign);
+// Mall interior: floor, walls, shop counters and display shelves
+const mallInterior=new THREE.Group();scene.add(mallInterior);mallInterior.visible=false;
+addBox(mallInterior,0,-.2,0,44,.4,34,0xd5d9df);addBox(mallInterior,0,7,-17,44,14,.4,0xe7e9ec);addBox(mallInterior,-22,7,0,.4,14,34,0xe7e9ec);addBox(mallInterior,22,7,0,.4,14,34,0xe7e9ec);
+for(let x=-14;x<=14;x+=14){addBox(mallInterior,x,1.4,-7,8,2.8,5,0x8b5b42);addBox(mallInterior,x,3,-7,8,.25,5,0x4e7892);addBox(mallInterior,x,1.2,8,7,2.4,4,0x9a6a4b)}
+addBox(mallInterior,0,2,-15,10,4,2,0x343f53);
+const missionMarker=new THREE.Mesh(new THREE.CylinderGeometry(2,2,.35,24),new THREE.MeshStandardMaterial({color:0xffc928,emissive:0x8a5200}));missionMarker.position.set(145,.2,0);scene.add(missionMarker);
+const missionRing=new THREE.Mesh(new THREE.TorusGeometry(2.8,.12,8,32),new THREE.MeshStandardMaterial({color:0xffe17a,emissive:0x8a5200}));missionRing.rotation.x=Math.PI/2;missionRing.position.set(145,.5,0);scene.add(missionRing);
+const homeLabel=document.createElement('div');homeLabel.textContent='MY HOME';homeLabel.style.cssText='position:fixed;left:50%;top:43%;transform:translate(-50%,-50%);color:#fff;font-weight:900;text-shadow:0 2px 5px #000;pointer-events:none';document.body.appendChild(homeLabel);
+// House interior as a separate room scene group
+const interior=new THREE.Group();scene.add(interior);interior.visible=false;
+addBox(interior,0,-.2,0,22,.4,18,0xb68c62);addBox(interior,0,5,0,22,.3,18,0xe7d8c5);
+addBox(interior,0,2.5,-9,22,5,.3,0xe8d7bd);addBox(interior,-11,2.5,0,.3,5,18,0xe8d7bd);addBox(interior,11,2.5,0,.3,5,18,0xe8d7bd);
+addBox(interior,-5,1,2,5,1,2,0x76513c);addBox(interior,-5,1.7,2,5,.4,2,0x4a6c9b);addBox(interior,5,1.4,-3,4,2.8,.25,0x79523c);addBox(interior,5,2.9,-3,4,.2,.35,0x392a24);
+// Wardrobe cabinet
+addBox(interior,8,1.8,5,2.2,3.6,1.2,0x70452c);addBox(interior,8,1.8,4.35,.12,3.3,.08,0xc59b5a);
+const bike=new THREE.Group();scene.add(bike);const black=M(0x17191d),red=M(0xd83b2d),chrome=M(0xbac4c8);
+function part(parent,x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function wheel(z){let w=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.32,24),black);w.rotation.z=Math.PI/2;w.position.set(0,.8,z);bike.add(w);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.35,16),chrome);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);bike.add(hub)}
+wheel(1.55);wheel(-1.45);part(bike,0,1.45,0,.55,.45,1.8,red);part(bike,0,1.9,-.45,.48,.65,.7,black);part(bike,0,2.05,.35,.62,.16,.9,black);part(bike,0,2.05,-1.15,1.35,.12,.12,chrome);
+const rider=new THREE.Group();bike.add(rider);const shirt=M(0x263b79);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.75,4,8),shirt);torso.position.set(0,2.65,.15);torso.rotation.x=-.25;rider.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),M(0xe5b58d));head.position.set(0,3.28,-.05);rider.add(head);const helmet=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),M(0xf0a52b));helmet.scale.set(1,.8,1);helmet.position.set(0,3.42,-.05);rider.add(helmet);
+let inHome=false,inMall=false,onFoot=false,speed=0,heading=0,missionSeen=false,cutBusy=false;const keys={};
+function showCutscene(title,desc){if(cutBusy)return;cutBusy=true;speed=0;document.getElementById('cutTitle').textContent=title;document.getElementById('cutText').textContent=desc;document.getElementById('cutscene').style.display='flex';}
+document.getElementById('cutClose').onclick=()=>{document.getElementById('cutscene').style.display='none';cutBusy=false;};
+function setMall(){inMall=!inMall;mallInterior.visible=inMall;mall.visible=!inMall;home.visible=!inMall&&!inHome;bike.visible=!inMall&&!inHome;interior.visible=false;inHome=false;speed=0;document.getElementById('mode').textContent=inMall?'Mode: Shopping Mall':'Mode: Bike Ride';document.getElementById('mallBtn').textContent=inMall?'🌆 मॉल से बाहर':'🏬 मॉल में जाएँ';document.getElementById('homeBtn').style.display=inMall?'none':'block';document.getElementById('wardrobeBtn').style.display=inMall?'none':'block';toast(inMall?'मॉल में आपका स्वागत है! दुकानों में घूमो।':'आप मॉल से बाहर आ गए।');}
+document.getElementById('mallBtn').onclick=()=>{if(inMall){setMall();return;}const d=Math.hypot(bike.position.x-95,bike.position.z-36);if(d<48){setMall()}else toast('मॉल में जाने के लिए पहले मॉल के पास पहुँचो।')};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,k){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(v=>el.addEventListener(v,()=>keys[k]=false))}
+bind('left','arrowleft');bind('right','arrowright');bind('go','w');bind('brake','s');
+const panel=document.getElementById('panel');function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1800)}
+function setHome(){if(inMall)return;inHome=!inHome;interior.visible=inHome;home.visible=!inHome;bike.visible=!inHome;document.getElementById('mode').textContent=inHome?'Mode: Home':'Mode: Bike Ride';document.getElementById('homeBtn').textContent=inHome?'🌆 बाहर जाएँ':'🏠 अपना घर';document.getElementById('interact').textContent=inHome?'🏍️ बाहर':'🚶 उतरें';speed=0;if(inHome){bike.position.set(-48,0,32);toast('घर में आपका स्वागत है! Wardrobe से कपड़े चुनें।')}else{bike.position.set(-48,0,48);toast('आप फिर मुंबई की सड़कों पर हैं!')}}
+document.getElementById('homeBtn').onclick=()=>{if(!inHome){bike.position.set(-48,0,48);setHome()}else setHome()};
+document.getElementById('wardrobeBtn').onclick=()=>{if(!inHome){toast('कपड़े बदलने के लिए पहले अपने घर जाएँ।');return}panel.style.display='block'};
+document.getElementById('close').onclick=()=>panel.style.display='none';
+document.querySelectorAll('.outfit').forEach(b=>b.onclick=()=>{shirt.color.set(b.dataset.color);toast('नया outfit पहन लिया!')});
+document.getElementById('interact').onclick=()=>{if(inHome){setHome()}else{onFoot=!onFoot;toast(onFoot?'आप बाइक से उतर गए।':'आप बाइक पर वापस आ गए।');document.getElementById('interact').textContent=onFoot?'🏍️ बैठें':'🚶 उतरें'}};
+let selectedPlace=null;
+const places={
+ home:{name:'अपना घर',x:-48,z:32},
+ mall:{name:'Mumbai Mall',x:95,z:36},
+ mission:{name:'Mission Point',x:145,z:0},
+ gateway:{name:'Gateway of India',x:285,z:-25},
+ marine:{name:'Marine Drive',x:230,z:90}
+};
+document.getElementById('mapBtn').onclick=()=>{document.getElementById('mapPanel').style.display='block';};
+document.getElementById('closeMap').onclick=()=>{document.getElementById('mapPanel').style.display='none';};
+document.querySelectorAll('.mapPin').forEach(pin=>pin.onclick=()=>{
+ document.querySelectorAll('.mapPin').forEach(p=>p.classList.remove('selected'));
+ pin.classList.add('selected');selectedPlace=places[pin.dataset.place];
+ document.getElementById('mapDestination').textContent='चुनी गई मंजिल: '+selectedPlace.name;
+});
+document.getElementById('setWaypoint').onclick=()=>{
+ if(!selectedPlace){toast('पहले मैप पर कोई जगह चुनो।');return;}
+ if(inHome||inMall){toast('पहले बाहर आकर मैप से मंजिल चुनो।');return;}
+ window.waypoint={x:selectedPlace.x,z:selectedPlace.z,name:selectedPlace.name};
+ document.getElementById('mapPanel').style.display='none';
+ toast('रास्ता सेट: '+selectedPlace.name);
+};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
+if(!inHome&&!inMall){if(!onFoot){if(keys.w||keys.arrowup)speed=Math.min(speed+24*dt,42);else if(keys.s||keys.arrowdown)speed=Math.max(speed-34*dt,-8);else speed*=Math.pow(.985,dt*60);let steer=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);heading+=steer*dt*(.9+Math.abs(speed)*.025)*(speed<0?-1:1);bike.rotation.y=heading;bike.position.x+=Math.sin(heading)*speed*dt;bike.position.z+=Math.cos(heading)*speed*dt;bike.position.x=THREE.MathUtils.clamp(bike.position.x,-370,350);bike.position.z=THREE.MathUtils.clamp(bike.position.z,-300,300)}else{speed=0;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);bike.position.x+=dx*8*dt;bike.position.z+=dz*8*dt}}
+if(!missionSeen&&!inHome&&!inMall&&Math.hypot(bike.position.x-145,bike.position.z)<12){missionSeen=true;showCutscene('🎬 पहला मिशन: मरीन ड्राइव की ओर','तुम मिशन लोकेशन पर पहुँच गए हो। अब शहर के रास्ते से मरीन ड्राइव तक जाओ और अपना पहला टास्क पूरा करो!');}\nlet target;if(inMall)target=new THREE.Vector3(0,9,23);else if(inHome)target=new THREE.Vector3(0,8,15);else target=new THREE.Vector3(bike.position.x-Math.sin(heading)*9,6.5,bike.position.z-Math.cos(heading)*9);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt((inHome||inMall)?new THREE.Vector3(0,1,0):new THREE.Vector3(bike.position.x,1.5,bike.position.z));document.getElementById('speed').textContent='Speed: '+Math.round(Math.abs(speed)*3.2)+' km/h';
+if(window.waypoint&&!inHome&&!inMall){const dist=Math.round(Math.hypot(window.waypoint.x-bike.position.x,window.waypoint.z-bike.position.z));document.getElementById('mode').textContent='GPS: '+window.waypoint.name+' • '+dist+'m';if(dist<8){toast('आप पहुँच गए: '+window.waypoint.name);window.waypoint=null;document.getElementById('mode').textContent='Mode: Bike Ride';}}renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
